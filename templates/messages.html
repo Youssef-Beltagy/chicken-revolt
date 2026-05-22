@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %} — Messages{% endblock %}
+
+{% block head %}
+<script>
+$(document).ready(function () {
+  $("input[name='pm']").on("change", function () {
+    if ($(this).val() === "1") {
+      S("recip-row", "block");
+    } else {
+      S("recip-row", "none");
+    }
+  });
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="cr-msg-layout">
+
+  <!-- Sidebar: viewed user card -->
+  <aside class="cr-sidebar">
+    <div class="cr-sidebar-card">
+      <div class="cr-sidebar-cover"></div>
+      <div class="cr-sidebar-body">
+        <img src="{{ url_for('static', filename='uploads/' + view_profile.get('photo', 'default.png')) }}"
+             alt="{{ view }}" class="cr-sidebar-avatar"
+             onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+        <p class="cr-sidebar-name">{{ view }}</p>
+        <p class="cr-sidebar-email">{{ view_profile.get('email', '') }}</p>
+      </div>
+    </div>
+    {% if view != user %}
+    <a href="{{ url_for('profile', view=view) }}" class="cr-btn cr-btn-ghost cr-btn-sm"
+       data-ajax="false" style="width:100%;justify-content:center;">View Profile</a>
+    {% endif %}
+  </aside>
+
+  <!-- Main: post form + feed -->
+  <main>
+    <h2 class="cr-section-title">
+      {% if view == user %}My Board{% else %}{{ view }}'s Board{% endif %}
+    </h2>
+
+    <!-- Post form -->
+    <div class="cr-msg-form">
+      <h3>Post a Message</h3>
+      <form action="{{ url_for('messages_page', view=view) }}" method="POST" data-ajax="false">
+
+        <div style="margin-bottom:0.7rem;">
+          <textarea name="message" rows="3" placeholder="Say something…"
+                    style="width:100%;" required></textarea>
+        </div>
+
+        <div class="cr-pm-group">
+          <label>
+            <input type="radio" name="pm" value="0" checked> Public
+          </label>
+          <label>
+            <input type="radio" name="pm" value="1"> Private (Whisper)
+          </label>
+        </div>
+
+        <div id="recip-row" style="display:none;margin:0.6rem 0;">
+          <label for="recip">Send to</label>
+          <select name="recip" id="recip">
+            {% if view != user %}
+            <option value="{{ view }}" selected>{{ view }}</option>
+            {% endif %}
+            {% for u in all_users %}
+            {% if u != view %}
+            <option value="{{ u }}">{{ u }}</option>
+            {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+
+        <button type="submit" class="cr-btn cr-btn-primary cr-btn-sm">Post</button>
+      </form>
+    </div>
+
+    <!-- Message feed -->
+    {% if messages %}
+      {% for m in messages %}
+      <div class="cr-msg-card {% if m.pm == '1' %}cr-msg-private-card{% endif %}">
+        <div class="cr-msg-meta">
+          <strong>
+            <a href="{{ url_for('profile', view=m.auth) }}" data-ajax="false"
+               style="color:var(--navy);">{{ m.auth }}</a>
+          </strong>
+          {% if m.pm == '1' %}
+          <span class="cr-whisper">🔒 whisper → {{ m.recip }}</span>
+          {% endif %}
+          <span style="margin-left:auto;">{{ m.time | int }}</span>
+          {% if m.auth == user or view == user %}
+          <a href="{{ url_for('messages_page', view=view, erase=m.id) }}"
+             data-ajax="false" class="cr-erase-btn">Erase</a>
+          {% endif %}
+        </div>
+        <p class="cr-msg-text">{{ m.message }}</p>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="cr-empty"><p>No messages yet. Be the first to post!</p></div>
+    {% endif %}
+  </main>
+
+</div>
+{% endblock %}

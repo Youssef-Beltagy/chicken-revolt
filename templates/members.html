@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %} — Members{% endblock %}
+
+{% block content %}
+<h2 class="cr-section-title">Member Directory</h2>
+
+<input type="text" id="member-search" class="cr-search"
+       placeholder="🔍  Search members by name…">
+
+{% if members %}
+<div class="cr-members-grid" id="members-grid">
+  {% for m in members %}
+  <div class="cr-member-card" data-name="{{ m.username | lower }}">
+    <img src="{{ url_for('static', filename='uploads/' + m.photo) }}"
+         alt="{{ m.username }}"
+         onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+    <p class="cr-member-name">
+      <a href="{{ url_for('profile', view=m.username) }}" data-ajax="false"
+         style="color:inherit;text-decoration:none;">{{ m.username }}</a>
+    </p>
+    <p class="cr-member-bio">{{ m.about if m.about else "No bio yet." }}</p>
+    <div class="cr-member-btns">
+      {% if m.following %}
+      <a href="{{ url_for('members', remove=m.username) }}" data-ajax="false"
+         class="cr-btn cr-btn-ghost cr-btn-sm" style="border-color:var(--red);color:var(--red);">Unfollow</a>
+      {% else %}
+      <a href="{{ url_for('members', add=m.username) }}" data-ajax="false"
+         class="cr-btn cr-btn-primary cr-btn-sm">Follow</a>
+      {% endif %}
+      <a href="{{ url_for('messages_page', view=m.username) }}" data-ajax="false"
+         class="cr-btn cr-btn-ghost cr-btn-sm">Message</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="cr-empty"><p>No other members yet. Invite your teammates to join!</p></div>
+{% endif %}
+
+<script>
+$(document).ready(function () {
+  $("#member-search").on("input", function () {
+    var q = $(this).val().toLowerCase();
+    $(".cr-member-card").each(function () {
+      $(this).toggle($(this).data("name").includes(q));
+    });
+  });
+});
+</script>
+{% endblock %}

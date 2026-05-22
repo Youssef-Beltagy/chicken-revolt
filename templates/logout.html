@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %} — Logged Out{% endblock %}
+
+{% block content %}
+<div class="cr-info-box">
+  <h2>See you later{% if user %}, {{ user }}{% endif %}! 👋</h2>
+  <p>You've been logged out of Chicken Revolt. Come back soon.</p>
+  <div style="display:flex;gap:0.8rem;justify-content:center;">
+    <a href="{{ url_for('login') }}" class="cr-btn cr-btn-primary" data-ajax="false">Log In Again</a>
+    <a href="{{ url_for('index') }}" class="cr-btn cr-btn-ghost" data-ajax="false">Go Home</a>
+  </div>
+</div>
+{% endblock %}

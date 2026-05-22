@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %} — Feed{% endblock %}
+
+{% block head %}
+<script>
+$(document).ready(function () {
+
+  /* ── AJAX: Reactions ── */
+  $(document).on("click", ".cr-react-btn", function (e) {
+    e.preventDefault();
+    var btn    = $(this);
+    var url    = btn.attr("href");
+    var emoji  = btn.data("emoji");
+    var postId = btn.data("post");
+
+    $.ajax({
+      url: url,
+      type: "GET",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      success: function (data) {
+        if (data.reacted) {
+          btn.addClass("cr-react-active");
+        } else {
+          btn.removeClass("cr-react-active");
+        }
+        var countEl = btn.find(".cr-react-count");
+        if (data.count > 0) {
+          if (countEl.length) {
+            countEl.text(data.count);
+          } else {
+            btn.append('<span class="cr-react-count">' + data.count + '</span>');
+          }
+        } else {
+          countEl.remove();
+        }
+      }
+    });
+  });
+
+  /* ── AJAX: Comments ── */
+  $(document).on("submit", ".cr-comment-form", function (e) {
+    e.preventDefault();
+    var form   = $(this);
+    var postId = form.data("post");
+    var input  = form.find(".cr-comment-input");
+    var text   = input.val().trim();
+    if (!text) return;
+
+    $.ajax({
+      url:  form.attr("action"),
+      type: "POST",
+      data: form.serialize(),
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      success: function (data) {
+        if (data.success) {
+          var list = form.closest(".cr-comments").find(".cr-comments-list");
+          var html =
+            '<div class="cr-comment">' +
+              '<img src="/static/uploads/' + data.photo + '" class="cr-avatar-xs" ' +
+                   'onerror="this.src=\'/static/uploads/default.png\'">' +
+              '<div class="cr-comment-bubble">' +
+                '<a href="/profile?view=' + data.comment.auth + '" class="cr-comment-author">' +
+                  data.comment.auth +
+                '</a>' +
+                '<span class="cr-comment-text">' + $('<div>').text(data.comment.text).html() + '</span>' +
+              '</div>' +
+            '</div>';
+          list.append(html);
+          input.val("");
+        }
+      }
+    });
+  });
+
+});
+</script>
+{% endblock %}
+
+{% block content %}
+{% set my_photo = users.get(user, {}).get('photo', 'default.png') %}
+{% set my_about = users.get(user, {}).get('about', '') %}
+{% set my_email = users.get(user, {}).get('email', '') %}
+
+<div class="cr-feed-layout">
+
+  <!-- ── Left Sidebar ── -->
+  <aside class="cr-sidebar">
+    <div class="cr-sidebar-card">
+      <div class="cr-sidebar-cover"></div>
+      <div class="cr-sidebar-body">
+        <img src="{{ url_for('static', filename='uploads/' + my_photo) }}"
+             alt="{{ user }}" class="cr-sidebar-avatar"
+             onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+        <p class="cr-sidebar-name">{{ user }}</p>
+        <p class="cr-sidebar-email">{{ my_email }}</p>
+        {% if my_about %}
+        <p style="font-size:0.8rem;color:var(--muted);margin:0 0 0.8rem;line-height:1.4;">{{ my_about }}</p>
+        {% endif %}
+        <div class="cr-sidebar-stats">
+          <div class="cr-stat">
+            <span class="cr-stat-num">{{ posts | selectattr('auth', 'equalto', user) | list | length }}</span>
+            <span class="cr-stat-label">Posts</span>
+          </div>
+          <div class="cr-stat">
+            <span class="cr-stat-num">{{ users | length - 1 }}</span>
+            <span class="cr-stat-label">Members</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <a href="{{ url_for('profile') }}" class="cr-btn cr-btn-ghost cr-btn-sm" data-ajax="false"
+       style="width:100%;justify-content:center;">Edit Profile</a>
+  </aside>
+
+  <!-- ── Main Feed ── -->
+  <main>
+    <h2 class="cr-section-title">What's Happening</h2>
+
+    <!-- Composer -->
+    <div class="cr-composer">
+      <form action="{{ url_for('feed') }}" method="POST" data-ajax="false">
+        <div class="cr-composer-row">
+          <img src="{{ url_for('static', filename='uploads/' + my_photo) }}"
+               alt="{{ user }}" class="cr-avatar-sm"
+               onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+          <textarea name="text" placeholder="What's on your mind, {{ user }}?"
+                    rows="2" required></textarea>
+        </div>
+        <div class="cr-composer-footer">
+          <button type="submit" class="cr-btn cr-btn-primary cr-btn-sm">Post</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Posts -->
+    {% if posts %}
+      {% for post in posts %}
+      {% set author_photo = users.get(post.auth, {}).get('photo', 'default.png') %}
+      <article class="cr-post" id="post-{{ post.id }}" data-post-id="{{ post.id }}">
+
+        <div class="cr-post-header">
+          <img src="{{ url_for('static', filename='uploads/' + author_photo) }}"
+               alt="{{ post.auth }}" class="cr-avatar-sm"
+               onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+          <div class="cr-post-meta">
+            <a href="{{ url_for('profile', view=post.auth) }}" data-ajax="false"
+               class="cr-post-author">{{ post.auth }}</a>
+            <span class="cr-post-time" data-ts="{{ post.time }}">
+              {{ post.time | int }}
+            </span>
+          </div>
+          {% if post.auth == user %}
+          <a href="{{ url_for('delete_post', post_id=post.id) }}"
+             data-ajax="false" class="cr-delete-btn"
+             title="Delete" onclick="return confirm('Delete this post?')">✕</a>
+          {% endif %}
+        </div>
+
+        <p class="cr-post-text">{{ post.text }}</p>
+
+        <!-- Reactions -->
+        <div class="cr-reactions">
+          {% for emoji in reactions %}
+          {% set count = post.reactions[emoji] | length %}
+          <a href="{{ url_for('react', post_id=post.id, emoji=emoji) }}"
+             class="cr-react-btn {% if user in post.reactions[emoji] %}cr-react-active{% endif %}"
+             data-emoji="{{ emoji }}" data-post="{{ post.id }}">
+            {{ emoji }}
+            {% if count > 0 %}<span class="cr-react-count">{{ count }}</span>{% endif %}
+          </a>
+          {% endfor %}
+        </div>
+
+        <!-- Comments -->
+        <div class="cr-comments">
+          <div class="cr-comments-list">
+            {% for c in post.comments %}
+            {% set cp = users.get(c.auth, {}).get('photo', 'default.png') %}
+            <div class="cr-comment">
+              <img src="{{ url_for('static', filename='uploads/' + cp) }}"
+                   alt="{{ c.auth }}" class="cr-avatar-xs"
+                   onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+              <div class="cr-comment-bubble">
+                <a href="{{ url_for('profile', view=c.auth) }}" data-ajax="false"
+                   class="cr-comment-author">{{ c.auth }}</a>
+                <span class="cr-comment-text">{{ c.text }}</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <form action="{{ url_for('add_comment', post_id=post.id) }}"
+                method="POST" class="cr-comment-form" data-post="{{ post.id }}">
+            <img src="{{ url_for('static', filename='uploads/' + my_photo) }}"
+                 alt="{{ user }}" class="cr-avatar-xs"
+                 onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+            <input type="text" name="text" placeholder="Write a comment…"
+                   class="cr-comment-input" autocomplete="off">
+            <button type="submit" class="cr-comment-submit-btn">Reply</button>
+          </form>
+        </div>
+
+      </article>
+      {% endfor %}
+    {% else %}
+    <div class="cr-empty">
+      <p>No posts yet — be the first to break the silence! 🐔</p>
+    </div>
+    {% endif %}
+  </main>
+
+</div>
+{% endblock %}

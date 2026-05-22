@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %} — Sign Up{% endblock %}
+
+{% block head %}
+<script>
+$(document).ready(function () {
+  // AJAX username availability check on blur
+  $("#username").on("blur", function () {
+    var val = $(this).val().trim();
+    if (!val) return;
+    $.post("/check_user", { username: val }, function (data) {
+      S("username-status", "block");
+      if (data.taken) {
+        C("username-status", "cr-available");
+        $("#username-status").text("Username already taken.").addClass("cr-taken");
+      } else {
+        C("username-status", "cr-taken");
+        $("#username-status").text("Username is available!").addClass("cr-available");
+      }
+    });
+  });
+
+  // Live domain check on email blur
+  $("#email").on("blur", function () {
+    var val = $(this).val().trim().toLowerCase();
+    var domain = "{{ domain }}";
+    S("email-status", "block");
+    if (!val) { S("email-status", "none"); return; }
+    if (val.endsWith(domain)) {
+      C("email-status", "cr-taken");
+      $("#email-status").text("✓ Company email accepted.").addClass("cr-available");
+    } else {
+      C("email-status", "cr-available");
+      $("#email-status").text("Must be a " + domain + " address.").addClass("cr-taken");
+    }
+  });
+
+  // Password match check
+  $("#confirm").on("blur", function () {
+    if ($(this).val() !== $("#password").val()) {
+      S("pw-status", "block");
+      $("#pw-status").text("Passwords do not match.").addClass("cr-taken");
+    } else {
+      S("pw-status", "none");
+    }
+  });
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<h2>Create an Account</h2>
+
+{% if error %}
+<div class="ui-bar ui-bar-e cr-error">{{ error }}</div>
+{% endif %}
+
+<form action="{{ url_for('signup') }}" method="POST" data-ajax="false">
+
+  <div data-role="fieldcontain">
+    <label for="username">Username</label>
+    <input type="text" name="username" id="username" required autocomplete="off">
+    <span id="username-status" style="display:none;" class="cr-status-msg"></span>
+  </div>
+
+  <div data-role="fieldcontain">
+    <label for="email">Work Email <small>({{ domain }} only)</small></label>
+    <input type="email" name="email" id="email" required autocomplete="off"
+           placeholder="you{{ domain }}">
+    <span id="email-status" style="display:none;" class="cr-status-msg"></span>
+  </div>
+
+  <div data-role="fieldcontain">
+    <label for="password">Password</label>
+    <input type="password" name="password" id="password" required>
+  </div>
+
+  <div data-role="fieldcontain">
+    <label for="confirm">Confirm Password</label>
+    <input type="password" name="confirm" id="confirm" required>
+    <span id="pw-status" style="display:none;" class="cr-status-msg cr-taken"></span>
+  </div>
+
+  <button type="submit" data-role="button" data-theme="b">Join the Revolt</button>
+</form>
+
+<p class="cr-alt-link">Already have an account?
+  <a href="{{ url_for('login') }}" data-ajax="false">Log in here.</a>
+</p>
+{% endblock %}

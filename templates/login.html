@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %} — Log In{% endblock %}
+
+{% block content %}
+<div class="cr-auth-wrap">
+  <h2>Log In</h2>
+
+  {% if error %}
+  <div class="cr-error">{{ error }}</div>
+  {% endif %}
+
+  <form action="{{ url_for('login') }}" method="POST" data-ajax="false">
+    <div style="margin-bottom:0.9rem;">
+      <label for="username">Username</label>
+      <input type="text" name="username" id="username" required autocomplete="off"
+             style="width:100%;">
+    </div>
+    <div style="margin-bottom:1.2rem;">
+      <label for="password">Password</label>
+      <input type="password" name="password" id="password" required style="width:100%;">
+    </div>
+    <button type="submit" class="cr-btn cr-btn-primary" style="width:100%;justify-content:center;">
+      Log In
+    </button>
+  </form>
+
+  <p class="cr-alt-link">New here?
+    <a href="{{ url_for('signup') }}" data-ajax="false">Sign up for Chicken Revolt.</a>
+  </p>
+</div>
+{% endblock %}

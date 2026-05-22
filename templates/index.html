@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %} — Home{% endblock %}
+
+{% block content %}
+<div class="cr-hero">
+  <h2>Welcome to Chicken Revolt</h2>
+  <p class="cr-tagline">The internal social network where the flock connects.</p>
+
+  <div class="cr-hero-actions">
+    {% if user %}
+    <a href="{{ url_for('feed') }}" class="cr-btn cr-btn-primary" data-ajax="false">Go to Feed</a>
+    <a href="{{ url_for('members') }}" class="cr-btn cr-btn-ghost" data-ajax="false">Browse Members</a>
+    {% else %}
+    <a href="{{ url_for('signup') }}" class="cr-btn cr-btn-primary" data-ajax="false">Join the Revolt</a>
+    <a href="{{ url_for('login') }}" class="cr-btn cr-btn-ghost" data-ajax="false">Log In</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="cr-card" style="max-width:560px;margin:0 auto;text-align:center;">
+  <p style="color:var(--muted);font-size:0.9rem;margin:0;line-height:1.6;">
+    Chicken Revolt is your startup's internal social platform. Sign up with your
+    <strong>@chickenrevolt.com</strong> email, build your profile, follow colleagues,
+    and post updates — public or private.
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %} — {{ view }}'s Profile{% endblock %}
+
+{% block content %}
+
+<div class="cr-profile-hero">
+  <div class="cr-profile-cover"></div>
+  <div class="cr-profile-identity">
+    <img src="{{ url_for('static', filename='uploads/' + profile.get('photo', 'default.png')) }}"
+         alt="{{ view }}" class="cr-profile-avatar"
+         onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+    <div class="cr-profile-name-block">
+      <h2 class="cr-profile-name">{{ view }}</h2>
+      <span class="cr-profile-email-tag">{{ profile.get('email', '') }}</span>
+    </div>
+  </div>
+
+  {% if profile.get('about') %}
+  <p class="cr-profile-bio">{{ profile.get('about') }}</p>
+  {% endif %}
+
+  <div class="cr-profile-actions-bar">
+    {% if not is_me %}
+    <a href="{{ url_for('messages_page', view=view) }}" data-ajax="false"
+       class="cr-btn cr-btn-primary cr-btn-sm">Message</a>
+    <a href="{{ url_for('friends_page', view=view) }}" data-ajax="false"
+       class="cr-btn cr-btn-ghost cr-btn-sm">View Friends</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if is_me %}
+<div class="cr-card">
+  <h3 style="font-size:1rem;font-weight:700;color:var(--navy);margin:0 0 1rem;">Edit Profile</h3>
+  <form action="{{ url_for('profile') }}" method="POST" enctype="multipart/form-data"
+        data-ajax="false">
+
+    <div style="margin-bottom:0.9rem;">
+      <label for="about">About Me</label>
+      <textarea name="about" id="about" rows="3"
+                style="width:100%;">{{ profile.get('about', '') }}</textarea>
+    </div>
+
+    <div style="margin-bottom:1rem;">
+      <label for="photo">Profile Photo</label>
+      <input type="file" name="photo" id="photo" accept="image/*">
+    </div>
+
+    <button type="submit" class="cr-btn cr-btn-primary">Save Changes</button>
+  </form>
+</div>
+{% endif %}
+
+{% endblock %}
