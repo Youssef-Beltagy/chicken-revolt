@@ -1,23 +1,52 @@
 {% extends "base.html" %}
 {% block title %} — Log In{% endblock %}
 
+{% block head %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var form = document.getElementById("login-form");
+  if (!form) return;
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var btn = form.querySelector("button[type=submit]");
+    var err = document.getElementById("login-error");
+    btn.disabled = true;
+    crPostForm(form.getAttribute("action"), form).then(function (data) {
+      if (data && data.success) {
+        window.location = data.redirect;
+      } else {
+        err.textContent = (data && data.error) || "Login failed.";
+        err.style.display = "block";
+        btn.disabled = false;
+      }
+    }).catch(function () {
+      err.textContent = "Something went wrong. Please try again.";
+      err.style.display = "block";
+      btn.disabled = false;
+    });
+  });
+});
+</script>
+{% endblock %}
+
 {% block content %}
 <div class="cr-auth-wrap">
   <h2>Log In</h2>
 
-  {% if error %}
-  <div class="cr-error">{{ error }}</div>
-  {% endif %}
+  <div class="cr-error" id="login-error"
+       style="{% if not error %}display:none;{% endif %}">{{ error or "" }}</div>
 
-  <form action="{{ url_for('login') }}" method="POST" data-ajax="false">
+  <form action="{{ url_for('login') }}" method="POST" id="login-form">
     <div style="margin-bottom:0.9rem;">
-      <label for="username">Username</label>
-      <input type="text" name="username" id="username" required autocomplete="off"
+      <label for="username">Username or Email</label>
+      <input type="text" name="username" id="username" required autocomplete="username"
+             placeholder="username or you@chickenrevolt.com"
              style="width:100%;">
     </div>
     <div style="margin-bottom:1.2rem;">
       <label for="password">Password</label>
-      <input type="password" name="password" id="password" required style="width:100%;">
+      <input type="password" name="password" id="password" required
+             autocomplete="current-password" style="width:100%;">
     </div>
     <button type="submit" class="cr-btn cr-btn-primary" style="width:100%;justify-content:center;">
       Log In
@@ -25,7 +54,7 @@
   </form>
 
   <p class="cr-alt-link">New here?
-    <a href="{{ url_for('signup') }}" data-ajax="false">Sign up for Chicken Revolt.</a>
+    <a href="{{ url_for('signup') }}">Sign up for Chicken Revolt.</a>
   </p>
 </div>
 {% endblock %}

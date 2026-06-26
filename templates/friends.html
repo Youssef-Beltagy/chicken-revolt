@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import avatar %}
 {% block title %} — {{ view }}'s Friends{% endblock %}
 
 {% block content %}
@@ -7,28 +8,12 @@
 </h2>
 
 <div class="cr-friends-section">
-  <h3>Mutual Friends ({{ mutuals | length }})</h3>
-  {% if mutuals %}
-  <div class="cr-friends-list">
-    {% for u in mutuals %}
-    <a href="{{ url_for('profile', view=u) }}" data-ajax="false" class="cr-friend-chip">
-      <img src="{{ url_for('static', filename='uploads/default.png') }}" alt="{{ u }}">
-      {{ u }}
-    </a>
-    {% endfor %}
-  </div>
-  {% else %}
-  <p style="color:var(--muted);font-size:0.875rem;">No mutual friends yet.</p>
-  {% endif %}
-</div>
-
-<div class="cr-friends-section">
   <h3>Following ({{ following | length }})</h3>
   {% if following %}
   <div class="cr-friends-list">
     {% for u in following %}
-    <a href="{{ url_for('profile', view=u) }}" data-ajax="false" class="cr-friend-chip">
-      <img src="{{ url_for('static', filename='uploads/default.png') }}" alt="{{ u }}">
+    <a href="{{ url_for('profile', view=u) }}" class="cr-friend-chip">
+      {{ avatar(photos.get(u, 'default.png'), u) }}
       {{ u }}
     </a>
     {% endfor %}
@@ -43,8 +28,8 @@
   {% if followers %}
   <div class="cr-friends-list">
     {% for u in followers %}
-    <a href="{{ url_for('profile', view=u) }}" data-ajax="false" class="cr-friend-chip">
-      <img src="{{ url_for('static', filename='uploads/default.png') }}" alt="{{ u }}">
+    <a href="{{ url_for('profile', view=u) }}" class="cr-friend-chip">
+      {{ avatar(photos.get(u, 'default.png'), u) }}
       {{ u }}
     </a>
     {% endfor %}
@@ -54,7 +39,7 @@
   {% endif %}
 </div>
 
-<a href="{{ url_for('members') }}" class="cr-btn cr-btn-ghost" data-ajax="false">
+<a href="{{ url_for('members') }}" class="cr-btn cr-btn-ghost">
   ← Browse All Members
 </a>
 {% endblock %}

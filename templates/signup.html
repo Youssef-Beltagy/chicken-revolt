@@ -3,45 +3,94 @@
 
 {% block head %}
 <script>
-$(document).ready(function () {
-  // AJAX username availability check on blur
-  $("#username").on("blur", function () {
-    var val = $(this).val().trim();
+document.addEventListener("DOMContentLoaded", function () {
+  var domain     = "{{ domain }}";
+  var usernameEl = O("username");
+  var emailEl    = O("email");
+  var passwordEl = O("password");
+  var confirmEl  = O("confirm");
+
+  function setStatus(id, msg, good) {
+    var el = O(id);
+    if (!el) return;
+    el.style.display = "block";
+    el.textContent = msg;
+    el.classList.remove("cr-taken", "cr-available");
+    el.classList.add(good ? "cr-available" : "cr-taken");
+  }
+
+  // Username availability + format on blur
+  if (usernameEl) usernameEl.addEventListener("blur", function () {
+    var val = usernameEl.value.trim();
     if (!val) return;
-    $.post("/check_user", { username: val }, function (data) {
-      S("username-status", "block");
-      if (data.taken) {
-        C("username-status", "cr-available");
-        $("#username-status").text("Username already taken.").addClass("cr-taken");
-      } else {
-        C("username-status", "cr-taken");
-        $("#username-status").text("Username is available!").addClass("cr-available");
-      }
+    if (!/^[A-Za-z0-9]+$/.test(val) || !/[A-Za-z]/.test(val)) {
+      setStatus("username-status", "Letters and numbers only, with at least one letter.", false);
+      return;
+    }
+    fetch("/check_user", {
+      method: "POST",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      body: new URLSearchParams({ username: val })
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      setStatus("username-status",
+                data.taken ? "Username already taken." : "Username is available!",
+                !data.taken);
     });
   });
 
   // Live domain check on email blur
-  $("#email").on("blur", function () {
-    var val = $(this).val().trim().toLowerCase();
-    var domain = "{{ domain }}";
-    S("email-status", "block");
+  if (emailEl) emailEl.addEventListener("blur", function () {
+    var val = emailEl.value.trim().toLowerCase();
     if (!val) { S("email-status", "none"); return; }
-    if (val.endsWith(domain)) {
-      C("email-status", "cr-taken");
-      $("#email-status").text("✓ Company email accepted.").addClass("cr-available");
-    } else {
-      C("email-status", "cr-available");
-      $("#email-status").text("Must be a " + domain + " address.").addClass("cr-taken");
-    }
+    if (val.endsWith(domain)) setStatus("email-status", "\u2713 Company email accepted.", true);
+    else setStatus("email-status", "Must be a " + domain + " address.", false);
   });
 
   // Password match check
-  $("#confirm").on("blur", function () {
-    if ($(this).val() !== $("#password").val()) {
-      S("pw-status", "block");
-      $("#pw-status").text("Passwords do not match.").addClass("cr-taken");
-    } else {
-      S("pw-status", "none");
+  if (confirmEl) confirmEl.addEventListener("blur", function () {
+    if (confirmEl.value !== passwordEl.value) setStatus("pw-status", "Passwords do not match.", false);
+    else S("pw-status", "none");
+  });
+
+  // Client-side password strength (mirrors server-side validate_password).
+  function passwordProblem(pw) {
+    var username = usernameEl ? usernameEl.value.trim() : "";
+    var email    = emailEl ? emailEl.value.trim().toLowerCase() : "";
+    if (pw.length < 8)     return "Password must be at least 8 characters long.";
+    if (!/[a-z]/.test(pw)) return "Add at least one lowercase letter.";
+    if (!/[A-Z]/.test(pw)) return "Add at least one uppercase letter.";
+    if (!/[0-9]/.test(pw)) return "Add at least one number.";
+    if (!/[!@#$%^&*()\-_=+?]/.test(pw))
+      return "Add one allowed special character: ! @ # $ % ^ & * ( ) - _ = + ?";
+    if (/[^A-Za-z0-9!@#$%^&*()\-_=+?]/.test(pw))
+      return "Only letters, numbers, and these specials are allowed: ! @ # $ % ^ & * ( ) - _ = + ?";
+    if (username && pw.toLowerCase() === username.toLowerCase())
+      return "Password must not match your username.";
+    if (email && pw.toLowerCase() === email)
+      return "Password must not match your email address.";
+    return null;
+  }
+
+  function checkPassword() {
+    var pw = passwordEl.value;
+    if (!pw) { S("password-status", "none"); return false; }
+    var problem = passwordProblem(pw);
+    if (problem) { setStatus("password-status", problem, false); return false; }
+    setStatus("password-status", "\u2713 Strong password.", true);
+    return true;
+  }
+
+  if (passwordEl) {
+    passwordEl.addEventListener("keyup", checkPassword);
+    passwordEl.addEventListener("blur", checkPassword);
+  }
+
+  // Block submission of a weak password before it reaches the server.
+  var form = document.querySelector("form");
+  if (form) form.addEventListener("submit", function (e) {
+    if (!checkPassword()) {
+      e.preventDefault();
+      passwordEl.focus();
     }
   });
 });
@@ -49,42 +98,51 @@ $(document).ready(function () {
 {% endblock %}
 
 {% block content %}
+<div class="cr-auth-wrap">
 <h2>Create an Account</h2>
 
 {% if error %}
-<div class="ui-bar ui-bar-e cr-error">{{ error }}</div>
+<div class="cr-error">{{ error }}</div>
 {% endif %}
 
-<form action="{{ url_for('signup') }}" method="POST" data-ajax="false">
+<form action="{{ url_for('signup') }}" method="POST">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-  <div data-role="fieldcontain">
+  <div>
     <label for="username">Username</label>
     <input type="text" name="username" id="username" required autocomplete="off">
     <span id="username-status" style="display:none;" class="cr-status-msg"></span>
+    <small class="cr-pw-hint">Letters and numbers only, with at least one letter.</small>
   </div>
 
-  <div data-role="fieldcontain">
+  <div>
     <label for="email">Work Email <small>({{ domain }} only)</small></label>
     <input type="email" name="email" id="email" required autocomplete="off"
            placeholder="you{{ domain }}">
     <span id="email-status" style="display:none;" class="cr-status-msg"></span>
   </div>
 
-  <div data-role="fieldcontain">
+  <div>
     <label for="password">Password</label>
-    <input type="password" name="password" id="password" required>
+    <input type="password" name="password" id="password" required
+           autocomplete="new-password">
+    <span id="password-status" style="display:none;" class="cr-status-msg"></span>
+    <small class="cr-pw-hint">At least 8 characters with an uppercase letter,
+      a lowercase letter, a number, and one special character
+      (! @ # $ % ^ &amp; * ( ) - _ = + ?).</small>
   </div>
 
-  <div data-role="fieldcontain">
+  <div>
     <label for="confirm">Confirm Password</label>
     <input type="password" name="confirm" id="confirm" required>
     <span id="pw-status" style="display:none;" class="cr-status-msg cr-taken"></span>
   </div>
 
-  <button type="submit" data-role="button" data-theme="b">Join the Revolt</button>
+  <button type="submit" class="cr-btn cr-btn-primary">Join the Revolt</button>
 </form>
 
 <p class="cr-alt-link">Already have an account?
-  <a href="{{ url_for('login') }}" data-ajax="false">Log in here.</a>
+  <a href="{{ url_for('login') }}">Log in here.</a>
 </p>
+</div>
 {% endblock %}

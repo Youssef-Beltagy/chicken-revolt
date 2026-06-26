@@ -1,75 +1,98 @@
 {% extends "base.html" %}
+{% from "_macros.html" import avatar %}
 {% block title %} — Feed{% endblock %}
 
 {% block head %}
 <script>
-$(document).ready(function () {
+document.addEventListener("DOMContentLoaded", function () {
 
-  /* ── AJAX: Reactions ── */
-  $(document).on("click", ".cr-react-btn", function (e) {
-    e.preventDefault();
-    var btn    = $(this);
-    var url    = btn.attr("href");
-    var emoji  = btn.data("emoji");
-    var postId = btn.data("post");
-
-    $.ajax({
-      url: url,
-      type: "GET",
-      headers: { "X-Requested-With": "XMLHttpRequest" },
-      success: function (data) {
-        if (data.reacted) {
-          btn.addClass("cr-react-active");
-        } else {
-          btn.removeClass("cr-react-active");
+  /* ── Reactions (POST) ── */
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".cr-react-btn");
+    if (!btn) return;
+    crRequest(btn.dataset.url, "POST").then(function (data) {
+      btn.classList.toggle("cr-react-active", !!data.reacted);
+      var countEl = btn.querySelector(".cr-react-count");
+      if (data.count > 0) {
+        if (!countEl) {
+          countEl = document.createElement("span");
+          countEl.className = "cr-react-count";
+          btn.appendChild(countEl);
         }
-        var countEl = btn.find(".cr-react-count");
-        if (data.count > 0) {
-          if (countEl.length) {
-            countEl.text(data.count);
-          } else {
-            btn.append('<span class="cr-react-count">' + data.count + '</span>');
-          }
-        } else {
-          countEl.remove();
-        }
+        countEl.textContent = data.count;
+      } else if (countEl) {
+        countEl.remove();
       }
     });
   });
 
-  /* ── AJAX: Comments ── */
-  $(document).on("submit", ".cr-comment-form", function (e) {
+  /* ── Add a comment ── */
+  document.addEventListener("submit", function (e) {
+    var form = e.target.closest(".cr-comment-form");
+    if (!form) return;
     e.preventDefault();
-    var form   = $(this);
-    var postId = form.data("post");
-    var input  = form.find(".cr-comment-input");
-    var text   = input.val().trim();
+
+    var input  = form.querySelector(".cr-comment-input");
+    var btn    = form.querySelector(".cr-comment-submit-btn");
+    var postId = form.dataset.post;
+    var text   = input.value.trim();
     if (!text) return;
 
-    $.ajax({
-      url:  form.attr("action"),
-      type: "POST",
-      data: form.serialize(),
-      headers: { "X-Requested-With": "XMLHttpRequest" },
-      success: function (data) {
-        if (data.success) {
-          var list = form.closest(".cr-comments").find(".cr-comments-list");
-          var html =
-            '<div class="cr-comment">' +
-              '<img src="/static/uploads/' + data.photo + '" class="cr-avatar-xs" ' +
-                   'onerror="this.src=\'/static/uploads/default.png\'">' +
-              '<div class="cr-comment-bubble">' +
-                '<a href="/profile?view=' + data.comment.auth + '" class="cr-comment-author">' +
-                  data.comment.auth +
-                '</a>' +
-                '<span class="cr-comment-text">' + $('<div>').text(data.comment.text).html() + '</span>' +
-              '</div>' +
-            '</div>';
-          list.append(html);
-          input.val("");
-        }
+    // Idempotency: block a second submit while one is in flight.
+    if (form.dataset.submitting === "1") return;
+    form.dataset.submitting = "1";
+    btn.disabled = true;
+
+    crPostForm(form.getAttribute("action"), form).then(function (data) {
+      if (data && data.success) {
+        var list = form.closest(".cr-comments").querySelector(".cr-comments-list");
+        var c = data.comment;
+        var div = document.createElement("div");
+        div.className = "cr-comment";
+        div.id = "comment-" + c.id;
+        div.innerHTML =
+          '<img src="/static/uploads/' + encodeURIComponent(data.photo) + '" class="cr-avatar-xs" ' +
+               'onerror="this.src=\'/static/uploads/default.png\'">' +
+          '<div class="cr-comment-bubble">' +
+            '<a href="/profile?view=' + encodeURIComponent(c.auth) + '" class="cr-comment-author">' +
+              crEscape(c.auth) +
+            '</a>' +
+            '<span class="cr-comment-text">' + crEscape(c.text) + '</span>' +
+          '</div>' +
+          '<button type="button" class="cr-comment-delete" data-post="' + postId +
+               '" data-cid="' + c.id + '" title="Delete comment">\u2715</button>';
+        list.appendChild(div);
+        input.value = "";
       }
+    }).catch(function () {}).finally(function () {
+      form.dataset.submitting = "";
+      btn.disabled = false;
     });
+  });
+
+  /* ── Delete a comment (author only) ── */
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".cr-comment-delete");
+    if (!btn) return;
+    var postId = btn.dataset.post, cid = btn.dataset.cid;
+    btn.disabled = true;
+    crRequest("/post/" + postId + "/comments?cid=" + cid, "DELETE").then(function (data) {
+      if (data && data.success) crFadeRemove(document.getElementById("comment-" + cid));
+      else btn.disabled = false;
+    }).catch(function () { btn.disabled = false; });
+  });
+
+  /* ── Delete a post ── */
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".cr-delete-btn");
+    if (!btn) return;
+    if (!confirm("Delete this post?")) return;
+    var postId = btn.dataset.post;
+    btn.disabled = true;
+    crRequest("/feed?id=" + postId, "DELETE").then(function (data) {
+      if (data && data.success) crFadeRemove(document.getElementById("post-" + postId));
+      else btn.disabled = false;
+    }).catch(function () { btn.disabled = false; });
   });
 
 });
@@ -88,9 +111,7 @@ $(document).ready(function () {
     <div class="cr-sidebar-card">
       <div class="cr-sidebar-cover"></div>
       <div class="cr-sidebar-body">
-        <img src="{{ url_for('static', filename='uploads/' + my_photo) }}"
-             alt="{{ user }}" class="cr-sidebar-avatar"
-             onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+        {{ avatar(my_photo, user, 'cr-sidebar-avatar') }}
         <p class="cr-sidebar-name">{{ user }}</p>
         <p class="cr-sidebar-email">{{ my_email }}</p>
         {% if my_about %}
@@ -102,13 +123,13 @@ $(document).ready(function () {
             <span class="cr-stat-label">Posts</span>
           </div>
           <div class="cr-stat">
-            <span class="cr-stat-num">{{ users | length - 1 }}</span>
-            <span class="cr-stat-label">Members</span>
+            <span class="cr-stat-num">{{ follower_count }}</span>
+            <span class="cr-stat-label">Followers</span>
           </div>
         </div>
       </div>
     </div>
-    <a href="{{ url_for('profile') }}" class="cr-btn cr-btn-ghost cr-btn-sm" data-ajax="false"
+    <a href="{{ url_for('profile') }}" class="cr-btn cr-btn-ghost cr-btn-sm"
        style="width:100%;justify-content:center;">Edit Profile</a>
   </aside>
 
@@ -118,11 +139,10 @@ $(document).ready(function () {
 
     <!-- Composer -->
     <div class="cr-composer">
-      <form action="{{ url_for('feed') }}" method="POST" data-ajax="false">
+      <form action="{{ url_for('feed') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="cr-composer-row">
-          <img src="{{ url_for('static', filename='uploads/' + my_photo) }}"
-               alt="{{ user }}" class="cr-avatar-sm"
-               onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+          {{ avatar(my_photo, user, 'cr-avatar-sm') }}
           <textarea name="text" placeholder="What's on your mind, {{ user }}?"
                     rows="2" required></textarea>
         </div>
@@ -139,20 +159,15 @@ $(document).ready(function () {
       <article class="cr-post" id="post-{{ post.id }}" data-post-id="{{ post.id }}">
 
         <div class="cr-post-header">
-          <img src="{{ url_for('static', filename='uploads/' + author_photo) }}"
-               alt="{{ post.auth }}" class="cr-avatar-sm"
-               onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+          {{ avatar(author_photo, post.auth, 'cr-avatar-sm') }}
           <div class="cr-post-meta">
-            <a href="{{ url_for('profile', view=post.auth) }}" data-ajax="false"
+            <a href="{{ url_for('profile', view=post.auth) }}"
                class="cr-post-author">{{ post.auth }}</a>
-            <span class="cr-post-time" data-ts="{{ post.time }}">
-              {{ post.time | int }}
-            </span>
+            <span class="cr-post-time" data-ts="{{ post.time }}"></span>
           </div>
           {% if post.auth == user %}
-          <a href="{{ url_for('delete_post', post_id=post.id) }}"
-             data-ajax="false" class="cr-delete-btn"
-             title="Delete" onclick="return confirm('Delete this post?')">✕</a>
+          <button type="button" class="cr-delete-btn" title="Delete this post"
+                  data-post="{{ post.id }}">Delete</button>
           {% endif %}
         </div>
 
@@ -162,12 +177,11 @@ $(document).ready(function () {
         <div class="cr-reactions">
           {% for emoji in reactions %}
           {% set count = post.reactions[emoji] | length %}
-          <a href="{{ url_for('react', post_id=post.id, emoji=emoji) }}"
-             class="cr-react-btn {% if user in post.reactions[emoji] %}cr-react-active{% endif %}"
-             data-emoji="{{ emoji }}" data-post="{{ post.id }}">
-            {{ emoji }}
-            {% if count > 0 %}<span class="cr-react-count">{{ count }}</span>{% endif %}
-          </a>
+          <button type="button"
+                  class="cr-react-btn {% if user in post.reactions[emoji] %}cr-react-active{% endif %}"
+                  data-url="{{ url_for('react', post_id=post.id, emoji=emoji) }}">
+            {{ emoji }}{% if count > 0 %}<span class="cr-react-count">{{ count }}</span>{% endif %}
+          </button>
           {% endfor %}
         </div>
 
@@ -176,24 +190,26 @@ $(document).ready(function () {
           <div class="cr-comments-list">
             {% for c in post.comments %}
             {% set cp = users.get(c.auth, {}).get('photo', 'default.png') %}
-            <div class="cr-comment">
-              <img src="{{ url_for('static', filename='uploads/' + cp) }}"
-                   alt="{{ c.auth }}" class="cr-avatar-xs"
-                   onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+            <div class="cr-comment" id="comment-{{ c.id }}">
+              {{ avatar(cp, c.auth, 'cr-avatar-xs') }}
               <div class="cr-comment-bubble">
-                <a href="{{ url_for('profile', view=c.auth) }}" data-ajax="false"
+                <a href="{{ url_for('profile', view=c.auth) }}"
                    class="cr-comment-author">{{ c.auth }}</a>
                 <span class="cr-comment-text">{{ c.text }}</span>
               </div>
+              {% if c.auth == user %}
+              <button type="button" class="cr-comment-delete"
+                      data-post="{{ post.id }}" data-cid="{{ c.id }}"
+                      title="Delete comment">✕</button>
+              {% endif %}
             </div>
             {% endfor %}
           </div>
 
           <form action="{{ url_for('add_comment', post_id=post.id) }}"
-                method="POST" class="cr-comment-form" data-post="{{ post.id }}">
-            <img src="{{ url_for('static', filename='uploads/' + my_photo) }}"
-                 alt="{{ user }}" class="cr-avatar-xs"
-                 onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+                method="POST" class="cr-comment-form" data-post="{{ post.id }}"
+               >
+            {{ avatar(my_photo, user, 'cr-avatar-xs') }}
             <input type="text" name="text" placeholder="Write a comment…"
                    class="cr-comment-input" autocomplete="off">
             <button type="submit" class="cr-comment-submit-btn">Reply</button>

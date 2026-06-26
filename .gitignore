@@ -8,7 +8,7 @@ venv/
 env/
 
 # Flask / app data
-data/db.json
+data/
 instance/
 
 # Uploads (profile photos — committed separately if needed)
@@ -22,3 +22,6 @@ Thumbs.db
 # IDEs
 .vscode/
 .idea/
+
+# Test Resources of images and notes
+/test-resources

@@ -1,0 +1,11 @@
+{#
+  Reusable UI macros for Chicken Revolt templates.
+  Import with:  {% from "_macros.html" import avatar %}
+#}
+
+{# Render a user avatar with a graceful fallback to the default image. #}
+{% macro avatar(photo, alt='', cls='') -%}
+<img src="{{ url_for('static', filename='uploads/' ~ (photo or 'default.png')) }}"
+     alt="{{ alt }}"{% if cls %} class="{{ cls }}"{% endif %}
+     onerror="this.src='{{ url_for('static', filename='uploads/default.png') }}'">
+{%- endmacro %}

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════
    Chicken Revolt — Modern UI
-   DEV 640 | Built on jQuery Mobile 1.4.5
+   DEV 640 | Vanilla HTML/CSS/JS
    ═══════════════════════════════════════════════ */
 
 /* ── Design Tokens ── */
@@ -26,35 +26,29 @@
   --transition: 0.18s ease;
 }
 
-/* ── Reset jQuery Mobile defaults ── */
+/* ── Base resets ── */
 * { box-sizing: border-box; }
 
-body,
-.ui-page,
-.ui-content {
-  font-family: var(--font) !important;
-  background: var(--bg) !important;
-  color: var(--text) !important;
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
   margin: 0; padding: 0;
 }
 
-/* Kill jQuery Mobile's default link coloring */
 a { color: inherit; text-decoration: none; }
 
 /* ── Nav ──────────────────────────────────── */
-.cr-nav.ui-header {
-  background: var(--card) !important;
-  border-bottom: 1px solid var(--border) !important;
-  box-shadow: var(--shadow-sm) !important;
-  padding: 0 !important;
-  height: 58px !important;
-  position: fixed !important;
+.cr-nav {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  padding: 0;
+  height: 58px;
+  position: fixed;
   top: 0; left: 0; right: 0;
   z-index: 1000;
 }
-
-/* jQuery Mobile adds h1 — hide it so we use our own logo */
-.cr-nav .ui-title { display: none !important; }
 
 .cr-nav-inner {
   display: flex;
@@ -117,13 +111,6 @@ a { color: inherit; text-decoration: none; }
 
 .cr-nav-link.active { font-weight: 600; }
 
-.cr-nav-cta {
-  background: var(--red) !important;
-  color: #fff !important;
-  padding: 0.45rem 1rem;
-}
-.cr-nav-cta:hover { background: var(--red-dark) !important; }
-
 .cr-nav-logout { color: var(--muted) !important; }
 .cr-nav-logout:hover { background: #fff5f5 !important; color: var(--red) !important; }
 
@@ -148,22 +135,35 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ── Footer ── */
-.cr-footer.ui-footer {
-  background: var(--card) !important;
-  border-top: 1px solid var(--border) !important;
+.cr-footer {
+  background: var(--card);
+  border-top: 1px solid var(--border);
   text-align: center;
-  padding: 0.8rem !important;
-  color: var(--muted) !important;
+  padding: 0.8rem;
+  color: var(--muted);
   font-size: 0.8rem;
 }
 .cr-footer p { margin: 0; }
 
-/* ── Cards ── */
-.cr-card {
+/* ── Shared card surface ── */
+.cr-card,
+.cr-sidebar-card,
+.cr-composer,
+.cr-post,
+.cr-member-card,
+.cr-friends-section,
+.cr-msg-card,
+.cr-msg-form,
+.cr-info-box,
+.cr-profile-hero {
   background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
-  border: 1px solid var(--border);
+}
+
+/* ── Cards ── */
+.cr-card {
   padding: 1.2rem;
   margin-bottom: 1rem;
 }
@@ -200,13 +200,6 @@ a { color: inherit; text-decoration: none; }
 .cr-btn-sm {
   padding: 0.35rem 0.8rem;
   font-size: 0.8rem;
-}
-
-/* Override jQuery Mobile buttons on these pages */
-button[data-role="button"],
-a[data-role="button"] {
-  font-family: var(--font) !important;
-  border-radius: var(--radius-pill) !important;
 }
 
 /* ── Forms ── */
@@ -252,6 +245,14 @@ label {
   margin-bottom: 1.4rem;
 }
 
+/* Form controls fill the centered auth column (so signup matches login). */
+.cr-auth-wrap input,
+.cr-auth-wrap textarea,
+.cr-auth-wrap select { width: 100%; }
+
+/* Even spacing between field groups. */
+.cr-auth-wrap form > div { margin-bottom: 0.9rem; }
+
 .cr-error {
   background: #fff0f1;
   border: 1px solid #ffc1c5;
@@ -273,6 +274,13 @@ label {
 
 .cr-taken    { color: var(--red);     background: var(--red-soft); }
 .cr-available { color: #1b7a4c;       background: #edfaf4; }
+
+.cr-pw-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
 
 .cr-alt-link {
   text-align: center;
@@ -310,8 +318,9 @@ label {
   flex-wrap: wrap;
 }
 
-/* ── Feed Layout ── */
-.cr-feed-layout {
+/* ── Two-column layout (feed + messages) ── */
+.cr-feed-layout,
+.cr-msg-layout {
   display: grid;
   grid-template-columns: 260px 1fr;
   gap: 1.5rem;
@@ -325,10 +334,6 @@ label {
 }
 
 .cr-sidebar-card {
-  background: var(--card);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
   overflow: hidden;
   margin-bottom: 1rem;
 }
@@ -347,8 +352,6 @@ label {
 .cr-sidebar-avatar {
   width: 60px;
   height: 60px;
-  border-radius: 50%;
-  object-fit: cover;
   border: 3px solid var(--card);
   box-shadow: var(--shadow-sm);
 }
@@ -380,10 +383,6 @@ label {
 
 /* ── Post Composer ── */
 .cr-composer {
-  background: var(--card);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
   padding: 1rem;
   margin-bottom: 1rem;
 }
@@ -411,10 +410,6 @@ label {
 
 /* ── Post Cards ── */
 .cr-post {
-  background: var(--card);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
   padding: 1rem 1.2rem;
   margin-bottom: 1rem;
   transition: box-shadow var(--transition);
@@ -453,23 +448,32 @@ label {
 }
 
 .cr-delete-btn {
-  position: absolute;
-  right: 0; top: 0;
-  width: 28px; height: 28px;
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--muted);
-  font-size: 0.85rem;
-  transition: all var(--transition);
+  margin-left: auto;
+  align-self: flex-start;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--red);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: none;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: background var(--transition);
 }
-.cr-delete-btn:hover { background: var(--red-soft); color: var(--red); }
+.cr-delete-btn:hover { background: var(--red-dark); }
 
 /* ── Reactions ── */
 .cr-reactions {
   display: flex;
-  gap: 0.35rem;
+  flex-direction: row;
+  gap: 0.4rem;
   flex-wrap: wrap;
-  padding-bottom: 0.8rem;
+  align-items: center;
+  padding-bottom: 0.7rem;
   margin-bottom: 0.8rem;
   border-bottom: 1px solid var(--border);
 }
@@ -477,34 +481,23 @@ label {
 .cr-react-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 11px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--border);
+  gap: 3px;
+  padding: 2px 4px;
+  border: none;
   background: transparent;
-  font-size: 0.82rem;
-  color: var(--muted) !important;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--muted);
   cursor: pointer;
-  transition: all var(--transition);
-  text-decoration: none !important;
-  font-weight: 500;
+  font-family: var(--font);
+  border-radius: var(--radius-sm);
+  transition: transform var(--transition);
 }
-.cr-react-btn:hover {
-  border-color: var(--red);
-  color: var(--red) !important;
-  background: var(--red-soft);
-}
-.cr-react-active {
-  background: var(--red-soft) !important;
-  border-color: var(--red) !important;
-  color: var(--red) !important;
-  font-weight: 700;
-}
-.cr-react-count { font-size: 0.78rem; }
+.cr-react-btn:hover { transform: scale(1.2); }
+.cr-react-active .cr-react-count { color: var(--red); font-weight: 700; }
+.cr-react-count { font-size: 0.78rem; color: var(--muted); }
 
 /* ── Comments ── */
-.cr-comments { }
-
 .cr-comment {
   display: flex;
   gap: 0.55rem;
@@ -530,6 +523,21 @@ label {
 .cr-comment-author:hover { color: var(--red) !important; }
 
 .cr-comment-text { color: var(--text); }
+
+.cr-comment-delete {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1;
+  padding: 0 4px;
+  align-self: center;
+  flex-shrink: 0;
+  font-family: var(--font);
+  transition: color var(--transition);
+}
+.cr-comment-delete:hover { color: var(--red); }
 
 .cr-comment-form {
   display: flex;
@@ -567,42 +575,31 @@ label {
 }
 .cr-comment-submit-btn:hover { background: var(--red-dark); }
 
-/* ── Avatars ── */
-.cr-avatar-lg {
-  width: 96px; height: 96px;
+/* ── Avatars (shared circle shape) ── */
+.cr-sidebar-avatar,
+.cr-avatar-sm,
+.cr-avatar-xs,
+.cr-profile-avatar,
+.cr-member-card img,
+.cr-friend-chip img {
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid var(--card);
-  box-shadow: var(--shadow-sm);
 }
-.cr-avatar-md {
-  width: 52px; height: 52px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid var(--border);
-}
+
 .cr-avatar-sm {
   width: 38px; height: 38px;
-  border-radius: 50%;
-  object-fit: cover;
   border: 2px solid var(--border);
   flex-shrink: 0;
 }
 .cr-avatar-xs {
   width: 28px; height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
   flex-shrink: 0;
 }
 
 /* ── Profile Page ── */
 .cr-profile-hero {
-  background: var(--card);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
   overflow: hidden;
   margin-bottom: 1.2rem;
-  box-shadow: var(--shadow-sm);
 }
 
 .cr-profile-cover {
@@ -615,14 +612,12 @@ label {
   align-items: flex-end;
   gap: 1rem;
   padding: 0 1.5rem;
-  margin-top: -44px;
+  margin-top: -28px;
   margin-bottom: 1rem;
 }
 
 .cr-profile-avatar {
   width: 88px; height: 88px;
-  border-radius: 50%;
-  object-fit: cover;
   border: 4px solid var(--card);
   box-shadow: var(--shadow-sm);
   flex-shrink: 0;
@@ -664,20 +659,14 @@ label {
 }
 
 .cr-member-card {
-  background: var(--card);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
   padding: 1.2rem;
   text-align: center;
-  box-shadow: var(--shadow-sm);
   transition: box-shadow var(--transition), transform var(--transition);
 }
 .cr-member-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
 
 .cr-member-card img {
   width: 64px; height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
   border: 2px solid var(--border);
   margin-bottom: 0.6rem;
 }
@@ -709,12 +698,8 @@ label {
 
 /* ── Friends Page ── */
 .cr-friends-section {
-  background: var(--card);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
   padding: 1.2rem;
   margin-bottom: 1rem;
-  box-shadow: var(--shadow-sm);
 }
 
 .cr-friends-section h3 {
@@ -749,28 +734,12 @@ label {
   text-decoration: none !important;
 }
 .cr-friend-chip:hover { border-color: var(--red); color: var(--red) !important; background: var(--red-soft); }
-.cr-friend-chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.cr-friend-chip img { width: 24px; height: 24px; }
 
 /* ── Messages Page ── */
-.cr-msg-layout {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  gap: 1.5rem;
-  align-items: start;
-}
-
 .cr-msg-card {
-  background: var(--card);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
   padding: 1rem 1.2rem;
   margin-bottom: 0.7rem;
-  box-shadow: var(--shadow-sm);
-}
-
-.cr-msg-private-card {
-  background: #fffbf0;
-  border-color: var(--gold);
 }
 
 .cr-msg-meta {
@@ -782,13 +751,9 @@ label {
   color: var(--muted);
 }
 
-.cr-whisper {
-  background: var(--gold);
-  color: #fff;
-  border-radius: var(--radius-pill);
-  padding: 1px 8px;
-  font-size: 0.72rem;
-  font-weight: 700;
+.cr-msg-to {
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 .cr-msg-text {
@@ -799,12 +764,8 @@ label {
 }
 
 .cr-msg-form {
-  background: var(--card);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
   padding: 1.2rem;
   margin-bottom: 1.2rem;
-  box-shadow: var(--shadow-sm);
 }
 
 .cr-msg-form h3 {
@@ -812,30 +773,6 @@ label {
   font-weight: 700;
   color: var(--navy);
   margin: 0 0 0.8rem;
-}
-
-.cr-pm-group {
-  display: flex;
-  gap: 1.2rem;
-  margin: 0.6rem 0;
-}
-
-.cr-pm-group label {
-  display: flex !important;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem !important;
-  font-weight: 500 !important;
-  color: var(--muted) !important;
-  cursor: pointer;
-}
-
-.cr-pm-group input[type="radio"] {
-  width: auto !important;
-  padding: 0 !important;
-  border: none !important;
-  box-shadow: none !important;
-  accent-color: var(--red);
 }
 
 /* ── Section Headings ── */
@@ -872,12 +809,8 @@ label {
 .cr-info-box {
   max-width: 480px;
   margin: 2rem auto;
-  background: var(--card);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
   padding: 2.5rem 2rem;
   text-align: center;
-  box-shadow: var(--shadow-sm);
 }
 .cr-info-box h2 { color: var(--navy); font-size: 1.4rem; margin-bottom: 0.6rem; }
 .cr-info-box p  { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.4rem; }
@@ -885,20 +818,17 @@ label {
 /* ── Erase btn ── */
 .cr-erase-btn {
   font-size: 0.75rem;
-  color: var(--muted);
-  border: 1px solid var(--border);
+  color: #fff;
+  border: none;
   border-radius: var(--radius-pill);
-  padding: 2px 10px;
+  padding: 3px 12px;
   cursor: pointer;
-  background: transparent;
-  transition: all var(--transition);
-  text-decoration: none !important;
+  background: var(--red);
+  font-family: var(--font);
+  font-weight: 600;
+  transition: background var(--transition);
 }
-.cr-erase-btn:hover { border-color: var(--red); color: var(--red); background: var(--red-soft); }
-
-/* ── Collapsible overrides ── */
-.ui-collapsible-heading { font-family: var(--font) !important; }
-.ui-collapsible-content { font-family: var(--font) !important; }
+.cr-erase-btn:hover { background: var(--red-dark); }
 
 /* ── Responsive ── */
 @media (max-width: 768px) {

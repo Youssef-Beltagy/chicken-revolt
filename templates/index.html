@@ -8,11 +8,11 @@
 
   <div class="cr-hero-actions">
     {% if user %}
-    <a href="{{ url_for('feed') }}" class="cr-btn cr-btn-primary" data-ajax="false">Go to Feed</a>
-    <a href="{{ url_for('members') }}" class="cr-btn cr-btn-ghost" data-ajax="false">Browse Members</a>
+    <a href="{{ url_for('feed') }}" class="cr-btn cr-btn-primary">Go to Feed</a>
+    <a href="{{ url_for('members') }}" class="cr-btn cr-btn-ghost">Browse Members</a>
     {% else %}
-    <a href="{{ url_for('signup') }}" class="cr-btn cr-btn-primary" data-ajax="false">Join the Revolt</a>
-    <a href="{{ url_for('login') }}" class="cr-btn cr-btn-ghost" data-ajax="false">Log In</a>
+    <a href="{{ url_for('signup') }}" class="cr-btn cr-btn-primary">Join the Revolt</a>
+    <a href="{{ url_for('login') }}" class="cr-btn cr-btn-ghost">Log In</a>
     {% endif %}
   </div>
 </div>
